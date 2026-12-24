@@ -1,0 +1,24 @@
+name = "speak90"
+main = "dist/server/index.js"
+compatibility_date = "2025-10-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+AI_TTS_MODEL = "@cf/deepgram/aura-1"
+AI_LLM_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+TRUST_OAI_HEADER = "false"
+
+# Tạo D1 bằng: wrangler d1 create speak90-db
+# Sau đó dán database_id vào đây và chạy: wrangler d1 execute speak90-db --file=drizzle/0000_progress.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "speak90-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Tùy chọn: bật R2 để cache âm thanh TTS vĩnh viễn trên mọi vùng (miễn phí 10GB/tháng)
+# Tạo bằng: wrangler r2 bucket create speak90-audio
+# [[r2_buckets]]
+# binding = "AUDIO_CACHE"
+# bucket_name = "speak90-audio"

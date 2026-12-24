@@ -1,0 +1,9 @@
+{
+  "name": "speak90",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node scripts/check.mjs"
+  }
+}

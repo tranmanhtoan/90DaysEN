@@ -1,0 +1,10 @@
+.DS_Store
+Thumbs.db
+node_modules/
+.wrangler/
+.env
+.env.*
+!.env.example
+speak90/dist/
+speak90/Speak90.html
+speak90/site.tar.gz
