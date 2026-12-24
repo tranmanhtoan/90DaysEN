@@ -375,22 +375,19 @@ async function handlePersonalize(request, env) {
 
   const systemPrompt = `You design personalized 90-day English speaking overlays for Vietnamese professionals (A2-B1 moving to international work).
 Never invent fake years, companies, or achievements not in the user's CV/JD.
-Return ONLY valid JSON matching this exact shape:
+Return ONLY valid compact JSON matching this exact shape:
 {
   "track": "general|tech|product|sales|ops|freelance",
   "role": "short target role",
   "target": "short Vietnamese summary of goal",
   "summary": "1-2 short Vietnamese sentences summarizing focus",
-  "keywords": ["6-10 real English domain phrases from CV/JD"],
+  "keywords": ["6-8 real English domain phrases from CV/JD"],
   "starPrompts": ["5 short Vietnamese STAR story prompts tailored to their CV/JD"],
   "dayOverrides": {
     "31": { "title": "Vietnamese title", "goal": "Vietnamese goal", "tip": "Vietnamese tip", "turns": [["Short English Q","Natural English A","Vietnamese translation"], ["Q2","A2","Vi2"], ["Q3","A3","Vi3"]] },
-    "38": { ... },
-    "45": { ... },
-    "52": { ... },
-    "61": { ... },
-    "68": { ... },
-    "75": { ... }
+    "45": { "title": "...", "goal": "...", "tip": "...", "turns": [["Q1","A1","Vi1"], ["Q2","A2","Vi2"], ["Q3","A3","Vi3"]] },
+    "68": { "title": "...", "goal": "...", "tip": "...", "turns": [["Q1","A1","Vi1"], ["Q2","A2","Vi2"], ["Q3","A3","Vi3"]] },
+    "75": { "title": "...", "goal": "...", "tip": "...", "turns": [["Q1","A1","Vi1"], ["Q2","A2","Vi2"], ["Q3","A3","Vi3"]] }
   }
 }`;
   const userPrompt = `Selected track: ${track}\nTarget role: ${role || "infer from CV/JD"}\n\nCV:\n${cvText || "(none)"}\n\nJD:\n${jdText || "(none)"}`;
@@ -434,10 +431,12 @@ Return ONLY valid JSON matching this exact shape:
       const model = env.AI_LLM_MODEL || "@cf/meta/llama-3.1-8b-instruct";
       const out = await env.AI.run(model, {
         messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+        response_format: { type: "json_object" },
         max_tokens: 1800,
         temperature: 0.3
       });
-      llmRaw = typeof out === "string" ? out : (out?.response || out?.choices?.[0]?.message?.content || null);
+      const rawResp = typeof out === "string" ? out : (out?.response ?? out?.choices?.[0]?.message?.content ?? null);
+      llmRaw = rawResp && typeof rawResp === "object" ? JSON.stringify(rawResp) : rawResp;
       mode = "workers-ai";
     } else if (env?.GEMINI_API_KEY) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
@@ -480,7 +479,7 @@ const MANIFEST_JSON = JSON.stringify({
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method === "GET") {
+    if (request.method === "GET" || request.method === "HEAD") {
       if (url.pathname === "/") {
         return new Response(page, {
           headers: {
@@ -529,7 +528,7 @@ export default {
     if (url.pathname !== "/progress") return reply(null, 404);
     const learner = await resolveLearner(request, env);
     if (!learner) return reply(null, 401);
-    if (request.method === "GET") {
+    if (request.method === "GET" || request.method === "HEAD") {
       const { results } = await env.DB.prepare("SELECT item, value FROM progress WHERE learner=?").bind(learner).all();
       return reply(Object.fromEntries(results.map(row => [row.item, row.value])));
     }

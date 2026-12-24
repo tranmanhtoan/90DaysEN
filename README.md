@@ -1,5 +1,7 @@
 # Speak90 · 90 Days English Speaking PWA
 
+**Bản chạy public (Cloudflare Workers + Workers AI + D1):** https://speak90.bd-trantoan-111.workers.dev
+
 Ứng dụng Web & Mobile PWA siêu nhẹ cho lộ trình 90 ngày luyện giao tiếp tiếng Anh theo mục tiêu công việc thực tế (đời sống → phỏng vấn & STAR → họp, email, thương lượng & dự án Welcome Day).
 
 ## Cấu trúc dự án

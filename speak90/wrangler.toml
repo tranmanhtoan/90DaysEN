@@ -15,7 +15,7 @@ TRUST_OAI_HEADER = "false"
 [[d1_databases]]
 binding = "DB"
 database_name = "speak90-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "99661653-6abe-48f1-86cf-b0a5a7dc551d"
 
 # Tùy chọn: bật R2 để cache âm thanh TTS vĩnh viễn trên mọi vùng (miễn phí 10GB/tháng)
 # Tạo bằng: wrangler r2 bucket create speak90-audio
