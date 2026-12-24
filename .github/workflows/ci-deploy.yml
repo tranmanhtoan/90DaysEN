@@ -72,7 +72,7 @@ jobs:
       - name: Build Worker Bundle
         run: npm run build
 
-      - name: Deploy to Cloudflare Workers when secrets are configured
+      - name: Provision D1, Migrate & Deploy to Cloudflare Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -81,4 +81,23 @@ jobs:
             echo "Skipping Cloudflare Workers deploy (set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to enable)."
             exit 0
           fi
-          npx --yes wrangler deploy
+          npm install --no-save wrangler
+          WRANGLER="./node_modules/.bin/wrangler"
+          DB_ID=$($WRANGLER d1 list --json | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); const m=d.find(x=>x.name==='speak90-db'); console.log(m?m.uuid:'');")
+          if [ -z "$DB_ID" ]; then
+            $WRANGLER d1 create speak90-db
+            DB_ID=$($WRANGLER d1 list --json | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); const m=d.find(x=>x.name==='speak90-db'); console.log(m?m.uuid:'');")
+          fi
+          if [ -z "$DB_ID" ]; then
+            echo "Failed to resolve D1 database_id for speak90-db"
+            exit 1
+          fi
+          node -e "const fs=require('fs'); const p='wrangler.toml'; fs.writeFileSync(p, fs.readFileSync(p,'utf8').replace(/database_id\s*=\s*\"[^\"]+\"/, 'database_id = \"'+process.argv[1]+'\"'));" "$DB_ID"
+          $WRANGLER d1 execute speak90-db --remote --yes --file=drizzle/0000_progress.sql
+          DEPLOY_OUT=$($WRANGLER deploy 2>&1)
+          echo "$DEPLOY_OUT"
+          URL=$(echo "$DEPLOY_OUT" | grep -Eo 'https://[a-zA-Z0-9.-]+\.workers\.dev' | head -n 1 || true)
+          if [ -n "$URL" ]; then
+            echo "### Speak90 Cloudflare Workers Live URL" >> "$GITHUB_STEP_SUMMARY"
+            echo "- $URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
